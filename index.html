@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>學測英文喵喵｜每日單字練習</title>
+
+  <!-- iOS / iPadOS Standalone PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="學測英文喵喵" />
+  <meta name="theme-color" content="#1B365D" />
+  <meta name="description" content="高中學測英文每日單字練習・大考中心 Level 1–6 詞庫與歷屆詞彙題庫（支援 100% 離線使用）" />
+
+  <!-- Manifest & Apple Touch Icons -->
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+
+  <link rel="stylesheet" href="styles/theme.css" />
+</head>
+<body>
+  <div class="no-css-warn" style="background:#FEF2F2;border:2px solid #DC2626;border-radius:8px;padding:12px 16px;margin:12px;color:#991B1B;font-weight:700;font-family:sans-serif;">⚠️ 偵測到樣式表尚未載入：您可能是在 .zip 壓縮檔預覽視窗內直接點開了 index.html！請先關閉本頁，對壓縮檔按右鍵選擇「解壓縮全部」後，再雙擊解壓縮資料夾裡的 index.html 即可正常使用。</div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-title-wrap">
+        <img src="mascot.png" alt="學測英文喵喵" class="brand-mascot" />
+        <div class="brand-text-col">
+          <h1>學測英文喵喵</h1>
+          <div class="db-badge" id="dbStatusBadge">載入詞庫中...</div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="main-nav main-nav-3" role="tablist" aria-label="主要功能分頁">
+      <button type="button" class="main-tab-btn active" data-tab="tabPanelHome" role="tab" aria-selected="true">
+        🐾 每日一題
+      </button>
+      <button type="button" class="main-tab-btn" data-tab="tabPanelSearch" role="tab" aria-selected="false">
+        🔍 單字查詢
+      </button>
+      <button type="button" class="main-tab-btn" data-tab="tabPanelQuiz" role="tab" aria-selected="false">
+        📝 單字出題
+      </button>
+    </nav>
+  </header>
+
+  <!-- Lightweight PWA Update Banner (auto-shown when sw.js detects a new database version) -->
+  <div class="pwa-update-banner" id="pwaUpdateBanner" role="status" aria-live="polite">
+    <span class="pwa-update-text">🆕 題庫已更新，點擊重新整理套用最新版本</span>
+    <div class="pwa-update-actions">
+      <button type="button" class="pwa-update-btn" id="btnPwaReload">🔄 立即更新</button>
+      <button type="button" class="pwa-update-close" id="btnPwaDismiss" aria-label="稍後提醒">✕</button>
+    </div>
+  </div>
+
+  <main class="container">
+    <div id="tabPanelHome" class="tab-panel active" role="tabpanel"></div>
+    <div id="tabPanelSearch" class="tab-panel" role="tabpanel"></div>
+    <div id="tabPanelQuiz" class="tab-panel" role="tabpanel"></div>
+
+    <p class="footer-note">
+      學測英文喵喵・學生每日單字練習版｜Level 1–6 詞庫＋歷屆詞彙題庫・支援 iOS／Android 離線練習與高清圖片輸出
+    </p>
+  </main>
+
+  <!-- Shared Image Preview Modal -->
+  <div class="img-modal-backdrop" id="imgModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="imgModalTitle">
+    <div class="img-modal">
+      <div class="img-modal-header">
+        <h3 id="imgModalTitle">🖼️ 圖片預覽與下載</h3>
+        <button type="button" class="img-modal-close" id="btnCloseImgModal">✕ 關閉</button>
+      </div>
+      <div class="img-modal-toolbar">
+        <div class="btn-group" id="imgModalBulkBtns"></div>
+        <span class="img-modal-hint">💡 Android 自動存至下載資料夾、iPhone/iPad 可透過分享或長按存進照片、電腦可直接下載 PNG</span>
+      </div>
+      <div class="img-modal-body" id="imgModalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Data Modules (Only 2 Databases Retained) -->
+  <script src="data/vocab-level1-6.js"></script>
+  <script src="data/exam-vocab.js"></script>
+
+  <!-- Shared Core Engines (No Word/PDF Dependencies) -->
+  <script src="core/db-loader.js"></script>
+  <script src="core/lemmatizer.js"></script>
+  <script src="core/export-image.js"></script>
+
+  <!-- Feature Tab Modules -->
+  <script src="tabs/tab1-vocab-search.js"></script>
+  <script src="tabs/tab3-exam-quiz.js"></script>
+  <script src="tabs/tab0-daily-home.js"></script>
+
+  <script>
+    (function bootstrap() {
+      // 1. Initialize Only the 2 Retained Databases (Level 1-6 + Past Exam Vocab)
+      if (window.BUILTIN_VOCAB_LEVELS) {
+        window.AppCore.VocabDB.loadFromCompactArray(window.BUILTIN_VOCAB_LEVELS);
+      }
+      if (window.BUILTIN_EXAM_QUESTIONS_CSV && window.BUILTIN_EXAM_VOCAB_CSV) {
+        window.AppCore.ExamVocabDB.loadFromCsvTexts(window.BUILTIN_EXAM_QUESTIONS_CSV, window.BUILTIN_EXAM_VOCAB_CSV);
+      }
+
+      // 2. Initialize All 3 Tabs (ExamQuiz before DailyHome so shared detail renderer is ready)
+      window.AppTabs.VocabSearch.init();
+      window.AppTabs.ExamQuiz.init();
+      window.AppTabs.DailyHome.init();
+
+      // 3. Unified Top-Level Tab Switching (triggers fresh random question when returning to Home)
+      let currentTabId = 'tabPanelHome';
+      function activateMainTab(targetId) {
+        if (!targetId) return;
+        const wasHome = currentTabId === 'tabPanelHome';
+        currentTabId = targetId;
+        document.querySelectorAll('.main-tab-btn').forEach(b => {
+          const isAct = b.dataset.tab === targetId;
+          b.classList.toggle('active', isAct);
+          b.setAttribute('aria-selected', isAct ? 'true' : 'false');
+        });
+        document.querySelectorAll('.tab-panel').forEach(p => {
+          p.classList.toggle('active', p.id === targetId);
+        });
+        if (targetId === 'tabPanelHome' && !wasHome && window.AppTabs.DailyHome) {
+          window.AppTabs.DailyHome.onEnterTab();
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      if (window.AppCore && window.AppCore.Router) {
+        window.AppCore.Router.switchMainTab = activateMainTab;
+      }
+
+      document.querySelectorAll('.main-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => activateMainTab(btn.dataset.tab));
+      });
+
+      // 4. Shared Image Modal Close Handlers
+      document.getElementById('btnCloseImgModal').addEventListener('click', () => window.AppCore.ImageExporter.closeModal());
+      document.getElementById('imgModalBackdrop').addEventListener('click', e => {
+        if (e.target.id === 'imgModalBackdrop') window.AppCore.ImageExporter.closeModal();
+      });
+
+      // 5. PWA Service Worker Offline Cache & Auto-Update Detection
+      (function setupServiceWorker() {
+        const isSecureOrigin =
+          location.protocol === 'https:' ||
+          location.hostname === 'localhost' ||
+          location.hostname === '127.0.0.1';
+        if (!('serviceWorker' in navigator) || !isSecureOrigin) return;
+
+        const banner = document.getElementById('pwaUpdateBanner');
+        const btnReload = document.getElementById('btnPwaReload');
+        const btnDismiss = document.getElementById('btnPwaDismiss');
+        let waitingWorker = null;
+        let refreshing = false;
+
+        function showUpdateBanner(worker) {
+          waitingWorker = worker;
+          if (banner) banner.classList.add('show');
+        }
+
+        if (btnReload) {
+          btnReload.addEventListener('click', () => {
+            if (waitingWorker) {
+              waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+            } else {
+              window.location.reload();
+            }
+          });
+        }
+        if (btnDismiss) {
+          btnDismiss.addEventListener('click', () => {
+            if (banner) banner.classList.remove('show');
+          });
+        }
+
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (refreshing) return;
+          refreshing = true;
+          window.location.reload();
+        });
+
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js', { scope: './' }).then(reg => {
+            if (reg.waiting && navigator.serviceWorker.controller) {
+              showUpdateBanner(reg.waiting);
+            }
+            reg.addEventListener('updatefound', () => {
+              const newWorker = reg.installing;
+              if (!newWorker) return;
+              newWorker.addEventListener('statechange', () => {
+                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                  showUpdateBanner(newWorker);
+                }
+              });
+            });
+            // Check for database updates when returning to the PWA while online
+            document.addEventListener('visibilitychange', () => {
+              if (document.visibilityState === 'visible' && navigator.onLine) {
+                reg.update().catch(() => {});
+              }
+            });
+          }).catch(err => {
+            console.warn('Service Worker registration skipped:', err);
+          });
+        });
+      })();
+    })();
+  </script>
+</body>
+</html>
